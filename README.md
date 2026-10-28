@@ -98,3 +98,8 @@ cp .env.example .env   # puis éditez .env
 3. **Ouvrez le tableau de bord** : [http://localhost:2006](http://localhost:2006)
 
 > Astuce : planifiez `mesure_valeur.py` (ou `mesure_valeur_vps.py`) via une tâche cron pour une mise à jour périodique des mesures.
+
+## État du projet
+
+Version 1.0.0 — les fonctionnalités décrites ci-dessus sont livrées et stables.
+Aucun ticket fonctionnel ouvert ; les mises à jour de dépendances sont automatisées par Renovate.
