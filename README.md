@@ -21,6 +21,7 @@
 - [Configuration (.env)](#configuration-env)
 - [Installation](#installation)
 - [Lancer le projet](#lancer-le-projet)
+- [État du projet](#état-du-projet)
 
 ## Fonctionnement
 
@@ -101,5 +102,5 @@ cp .env.example .env   # puis éditez .env
 
 ## État du projet
 
-Version 1.0.0 — les fonctionnalités décrites ci-dessus sont livrées et stables.
+Version 1.0.1 — les fonctionnalités décrites ci-dessus sont livrées.
 Aucun ticket fonctionnel ouvert ; les mises à jour de dépendances sont automatisées par Renovate.
