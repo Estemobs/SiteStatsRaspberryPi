@@ -28,9 +28,10 @@
 | Fichier | Rôle |
 |---|---|
 | `transfert_valeur.py` | Serveur **FastAPI** : sert le tableau de bord (`GET /`) et reçoit les mesures (`POST /api/measurements`, protégé par jeton) |
+| `mesures.py` | Collecte commune (température, CPU, RAM, ping) — une mesure indisponible vaut `None` au lieu de faire planter le script |
 | `mesure_valeur.py` | À lancer **sur la même machine** que le serveur (le Pi lui-même) — écrit directement dans SQLite |
 | `mesure_valeur_vps.py` | À lancer **depuis une machine distante** — envoie ses mesures au serveur en HTTP, authentifié par jeton |
-| `db.py` | Accès à la base **SQLite** (table `data`) |
+| `db.py` | Accès à la base **SQLite** (table `data`, purge automatique au-delà de `RETENTION_DAYS`) |
 | `config.py` | Charge toute la configuration depuis `.env` — aucun identifiant en dur dans le code |
 | `adminPI.html` | Template Jinja2 du tableau de bord |
 
@@ -61,7 +62,12 @@ API_PORT=2006
 API_TOKEN=            # générez-en un: python -c "import secrets; print(secrets.token_hex(32))"
 API_URL=http://localhost:2006/api/measurements
 PING_TARGET=google.com
+RETENTION_DAYS=30     # conservation des mesures (0 = illimitée)
 ```
+
+La température est lue via `vcgencmd` sur un Raspberry Pi, et via les capteurs du
+noyau (`psutil`) ailleurs ; sur une machine sans capteur (VPS), elle est simplement
+affichée comme « — ».
 
 `.env` est ignoré par git (voir `.gitignore`) et ne doit jamais être commité.
 
@@ -99,6 +105,13 @@ cp .env.example .env   # puis éditez .env
 3. **Ouvrez le tableau de bord** : [http://localhost:2006](http://localhost:2006)
 
 > Astuce : planifiez `mesure_valeur.py` (ou `mesure_valeur_vps.py`) via une tâche cron pour une mise à jour périodique des mesures.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+ruff check . && pytest -q
+```
 
 ## État du projet
 

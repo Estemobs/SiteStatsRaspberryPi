@@ -12,6 +12,8 @@ class Settings:
     api_token: str = os.getenv("API_TOKEN", "")
     api_url: str = os.getenv("API_URL", "http://localhost:2006/api/measurements")
     ping_target: str = os.getenv("PING_TARGET", "google.com")
+    # Durée de conservation des mesures en jours (0 = illimitée)
+    retention_days: int = int(os.getenv("RETENTION_DAYS", "30"))
 
 
 settings = Settings()
