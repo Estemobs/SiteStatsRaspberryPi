@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS data (
     cpu_usage REAL,
     ram_usage REAL,
     ping_time REAL,
-    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    host TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_data_timestamp ON data(timestamp);
 """
@@ -28,15 +29,21 @@ def get_connection():
 def init_db():
     with get_connection() as conn:
         conn.executescript(SCHEMA)
+        # Bases créées avant la version 1.1 : leurs lignes gardent host = NULL, car rien
+        # n'indique de quelle machine elles viennent.
+        conn.execute("BEGIN IMMEDIATE")
+        if "host" not in [column[1] for column in conn.execute("PRAGMA table_info(data)")]:
+            conn.execute("ALTER TABLE data ADD COLUMN host TEXT")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_data_host ON data(host, id)")
         conn.commit()
 
 
-def insert_measurement(temperature, cpu_usage, ram_usage, ping_time):
+def insert_measurement(host, temperature, cpu_usage, ram_usage, ping_time):
     """Insère une mesure et purge celles qui dépassent la durée de rétention."""
     with get_connection() as conn:
         conn.execute(
-            "INSERT INTO data (temperature, cpu_usage, ram_usage, ping_time) VALUES (?, ?, ?, ?)",
-            (temperature, cpu_usage, ram_usage, ping_time),
+            "INSERT INTO data (host, temperature, cpu_usage, ram_usage, ping_time) VALUES (?, ?, ?, ?, ?)",
+            (host, temperature, cpu_usage, ram_usage, ping_time),
         )
         if settings.retention_days > 0:
             conn.execute(
@@ -47,8 +54,14 @@ def insert_measurement(temperature, cpu_usage, ram_usage, ping_time):
 
 
 def get_latest():
+    """Dernière mesure de chaque machine, par nom.
+
+    Les anciennes lignes sans nom ne servent que tant qu'aucune machine nommée n'a envoyé de mesure.
+    """
     with get_connection() as conn:
-        cursor = conn.execute(
-            "SELECT temperature, cpu_usage, ram_usage, ping_time FROM data ORDER BY timestamp DESC, id DESC LIMIT 1"
-        )
-        return cursor.fetchone()
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT host, temperature, cpu_usage, ram_usage, ping_time FROM data"
+            " WHERE id IN (SELECT MAX(id) FROM data GROUP BY host) ORDER BY host"
+        ).fetchall()
+    return [row for row in rows if row["host"] is not None] or rows

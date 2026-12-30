@@ -5,7 +5,7 @@ import db
 import transfert_valeur
 from config import settings
 
-VALID = {"temperature": 48.3, "cpu_usage": 12.5, "ram_usage": 40.0, "ping_time": 12.3}
+VALID = {"host": "pi", "temperature": 48.3, "cpu_usage": 12.5, "ram_usage": 40.0, "ping_time": 12.3}
 
 
 @pytest.fixture()
@@ -56,7 +56,44 @@ def test_retention(tmp_path, monkeypatch):
     with db.get_connection() as conn:
         conn.execute("INSERT INTO data (cpu_usage, timestamp) VALUES (1, datetime('now', '-40 days'))")
         conn.commit()
-    db.insert_measurement(None, 2.0, 3.0, None)
+    db.insert_measurement("pi", None, 2.0, 3.0, None)
     with db.get_connection() as conn:
         rows = conn.execute("SELECT cpu_usage FROM data").fetchall()
     assert rows == [(2.0,)]
+
+
+def test_un_bloc_par_machine(client):
+    for host, cpu in (("vps", 11.1), ("pi", 22.2), ("vps", 33.3)):
+        client.post("/api/measurements", json=dict(VALID, host=host, cpu_usage=cpu), headers=auth())
+    assert [(row["host"], row["cpu_usage"]) for row in db.get_latest()] == [("pi", 22.2), ("vps", 33.3)]
+    page = client.get("/").text
+    assert "22.2" in page and "33.3" in page and "11.1" not in page
+
+
+def test_nom_de_machine(client):
+    sans_nom = {k: v for k, v in VALID.items() if k != "host"}
+    assert client.post("/api/measurements", json=sans_nom, headers=auth()).status_code == 200
+    assert "Machine distante" in client.get("/").text
+    client.post("/api/measurements", json=dict(VALID, host="<b>x</b>"), headers=auth())
+    assert "<b>x</b>" not in client.get("/").text
+    assert client.post("/api/measurements", json=dict(VALID, host="  "), headers=auth()).status_code == 422
+
+
+def test_base_vide(client):
+    assert "Aucune mesure" in client.get("/").text
+
+
+def test_migration_d_une_base_1_0(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "db_path", str(tmp_path / "old.db"))
+    with db.get_connection() as conn:
+        conn.execute("CREATE TABLE data (id INTEGER PRIMARY KEY AUTOINCREMENT, temperature REAL, cpu_usage REAL,"
+                     " ram_usage REAL, ping_time REAL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)")
+        conn.execute("INSERT INTO data (cpu_usage) VALUES (1)")
+        conn.commit()
+    db.init_db()
+    db.init_db()
+    assert [(row["host"], row["cpu_usage"]) for row in db.get_latest()] == [(None, 1.0)]
+    db.insert_measurement("pi", None, 2.0, 3.0, None)
+    assert [row["host"] for row in db.get_latest()] == ["pi"]
+    with db.get_connection() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM data").fetchone() == (2,)

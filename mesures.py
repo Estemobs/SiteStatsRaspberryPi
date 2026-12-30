@@ -78,6 +78,7 @@ def get_ping_latency(target: str = None):
 
 def collect() -> dict:
     return {
+        "host": settings.machine_name,
         "temperature": get_temperature(),
         "cpu_usage": get_cpu_usage_percentage(),
         "ram_usage": get_ram_usage_percentage(),
@@ -89,6 +90,7 @@ def format_report(m: dict) -> str:
     def fmt(value, unit):
         return "indisponible" if value is None else f"{value:g}{unit}"
     return "\n".join([
+        f"Machine: {m['host']}",
         f"Température: {fmt(m['temperature'], '°')}",
         f"Utilisation de la RAM: {fmt(m['ram_usage'], '%')}",
         f"Utilisation du CPU: {fmt(m['cpu_usage'], '%')}",

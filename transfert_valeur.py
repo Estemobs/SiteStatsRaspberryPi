@@ -7,7 +7,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 import db
 from config import settings
@@ -39,17 +39,25 @@ def _fmt(value):
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    data = db.get_latest()
-    temp, cpu, ram, wifi = data if data else (None, None, None, None)
-    return templates.TemplateResponse(
-        request,
-        "adminPI.html",
-        { "temp": _fmt(temp), "proc": _fmt(cpu), "ram": _fmt(ram), "wifi": _fmt(wifi)},
-    )
+    machines = [
+        {
+            "name": row["host"] or "Machine inconnue",
+            "temp": _fmt(row["temperature"]),
+            "proc": _fmt(row["cpu_usage"]),
+            "ram": _fmt(row["ram_usage"]),
+            "wifi": _fmt(row["ping_time"]),
+        }
+        for row in db.get_latest()
+    ]
+    return templates.TemplateResponse(request, "adminPI.html", {"machines": machines})
 
 
 class Measurement(BaseModel):
     """Une mesure ; None = capteur indisponible sur la machine émettrice."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    # Les collecteurs d'avant la version 1.1 n'envoient pas de nom
+    host: str = Field("Machine distante", min_length=1, max_length=64)
     temperature: Optional[float] = Field(..., ge=-50, le=150)
     cpu_usage: Optional[float] = Field(..., ge=0, le=100)
     ram_usage: Optional[float] = Field(..., ge=0, le=100)

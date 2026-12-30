@@ -1,4 +1,5 @@
 import os
+import socket
 
 from dotenv import load_dotenv
 
@@ -12,6 +13,8 @@ class Settings:
     api_token: str = os.getenv("API_TOKEN", "")
     api_url: str = os.getenv("API_URL", "http://localhost:2006/api/measurements")
     ping_target: str = os.getenv("PING_TARGET", "google.com")
+    # Nom affiché pour cette machine
+    machine_name: str = os.getenv("MACHINE_NAME", "").strip() or socket.gethostname()
     # Durée de conservation des mesures en jours (0 = illimitée)
     retention_days: int = int(os.getenv("RETENTION_DAYS", "30"))
 
