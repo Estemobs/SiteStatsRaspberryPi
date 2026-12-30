@@ -67,7 +67,7 @@ def test_un_bloc_par_machine(client):
         client.post("/api/measurements", json=dict(VALID, host=host, cpu_usage=cpu), headers=auth())
     assert [(row["host"], row["cpu_usage"]) for row in db.get_latest()] == [("pi", 22.2), ("vps", 33.3)]
     page = client.get("/").text
-    assert "22.2" in page and "33.3" in page and "11.1" not in page
+    assert "22,2" in page and "33,3" in page and "11,1" not in page
 
 
 def test_nom_de_machine(client):
