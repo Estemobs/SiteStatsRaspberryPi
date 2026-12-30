@@ -62,7 +62,8 @@ function timeTicks(start, end, width) {
 /** Splits the points where the collection stopped, so that no line crosses a period without data. */
 function segments(points) {
   const steps = points.slice(1).map((point, i) => point.time - points[i].time).sort((a, b) => a - b);
-  const longest = 3 * (steps[Math.floor(steps.length / 2)] ?? 0);
+  // The usual interval is unknown with fewer than two gaps: such points stay apart
+  const longest = steps.length < 2 ? 0 : 3 * steps[Math.floor((steps.length - 1) / 2)];
   const result = [];
   points.forEach((point, i) => {
     if (i === 0 || point.time - points[i - 1].time > longest) result.push([]);
