@@ -4,14 +4,14 @@
 
 # SiteStatsRaspberryPi
 
-**Tableau de bord temps réel pour surveiller un Raspberry Pi** — température, CPU, RAM et latence réseau, servis via une petite API FastAPI et stockés en SQLite.
+**Tableau de bord pour surveiller un Raspberry Pi et d'autres machines** — valeurs actuelles et historique de la température, du CPU, de la RAM et de la latence réseau, servis via une petite API FastAPI et stockés en SQLite.
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/framework-FastAPI-009688)
 ![SQLite](https://img.shields.io/badge/database-SQLite-003B57)
 ![License](https://img.shields.io/badge/config-.env-lightgrey)
 
-<img src="img/screenshot.png" width="700" alt="Aperçu du tableau de bord">
+<img src="img/screenshot.png" width="700" alt="Aperçu du tableau de bord (données de démonstration)">
 
 </div>
 
@@ -34,6 +34,7 @@
 | `db.py` | Accès à la base **SQLite** (table `data`, purge automatique au-delà de `RETENTION_DAYS`) |
 | `config.py` | Charge toute la configuration depuis `.env` — aucun identifiant en dur dans le code |
 | `adminPI.html` | Template Jinja2 du tableau de bord |
+| `assets/dashboard.js` | Courbes et actualisation automatique, sans bibliothèque externe |
 
 ```
 ┌────────────────────┐        direct (SQLite)        ┌──────────────────────┐
@@ -76,7 +77,7 @@ affichée comme « — ».
 - Sur la machine qui héberge le serveur **et** `mesure_valeur.py` : renseignez `DB_PATH` et `API_TOKEN`.
 - Sur une machine distante qui exécute `mesure_valeur_vps.py` : renseignez `API_URL` (adresse publique du serveur) et le même `API_TOKEN` que le serveur.
 
-Le tableau de bord affiche un bloc par machine, avec l'heure de sa dernière mesure. Si deux machines portent le même nom d'hôte, donnez-leur des `MACHINE_NAME` différents.
+Le tableau de bord affiche un bloc par machine, avec l'heure de sa dernière mesure et une courbe par valeur sur 24 h, 7 jours ou 30 jours. Les points sont des moyennes (5 min, 30 min ou 2 h selon la période) ; une courbe s'interrompt quand la collecte s'est arrêtée. La page s'actualise seule toutes les minutes ; la précision dépend de la fréquence de votre tâche cron. Si deux machines portent le même nom d'hôte, donnez-leur des `MACHINE_NAME` différents.
 
 **Mise à jour depuis la version 1.0** : la colonne `host` est ajoutée à la base au premier démarrage. Les anciennes mesures ne disent pas de quelle machine elles viennent : elles restent en base, mais ne s'affichent plus dès qu'une machine nommée envoie une mesure. Mettez aussi à jour les machines distantes ; sinon elles apparaissent sous le nom « Machine distante ».
 
@@ -121,5 +122,5 @@ ruff check . && pytest -q
 
 ## État du projet
 
-Version 1.0.1 — les fonctionnalités décrites ci-dessus sont livrées.
+Les fonctionnalités décrites ci-dessus sont livrées.
 Aucun ticket fonctionnel ouvert ; les mises à jour de dépendances sont automatisées par Renovate.

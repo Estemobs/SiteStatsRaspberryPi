@@ -24,7 +24,7 @@ def test_mesure_acceptee_et_affichee(client):
     r = client.post("/api/measurements", json=VALID, headers=auth())
     assert r.status_code == 200
     page = client.get("/")
-    assert "48.3" in page.text and "12.3" in page.text
+    assert "48,3" in page.text and "12,3" in page.text
 
 
 def test_jeton_invalide(client):
@@ -107,3 +107,43 @@ def test_mesure_ancienne_signalee(client):
         conn.execute("UPDATE data SET timestamp = datetime('now', '-61 minutes')")
         conn.commit()
     assert "ancienne" in client.get("/").text
+
+
+def add_measurement(host, age, temperature):
+    with db.get_connection() as conn:
+        conn.execute(
+            "INSERT INTO data (host, temperature, cpu_usage, ram_usage, ping_time, timestamp)"
+            " VALUES (?, ?, 10, 20, NULL, datetime('now', ?))", (host, temperature, age))
+        conn.commit()
+
+
+def test_historique_par_machine_et_par_tranche(client):
+    add_measurement("pi", "-3 hours", 40)
+    add_measurement("pi", "-3 hours", 50)
+    add_measurement("pi", "-1 hours", 60)
+    add_measurement("pi", "-2 days", 99)
+    add_measurement("vps", "-1 hours", None)
+    history = db.get_history(24 * 3600, 300)
+    assert [point[1:] for point in history["pi"]] == [[45, 10, 20, None], [60, 10, 20, None]]
+    assert all(point[0] % 300 == 0 for point in history["pi"])
+    assert [point[1] for point in history["vps"]] == [None]
+
+
+def test_historique_ignore_les_anciens_messages_d_erreur(client):
+    add_measurement("pi", "-1 hours", "erreur vcgencmd")
+    add_measurement("pi", "-1 hours", 50)
+    assert [point[1] for point in db.get_history(24 * 3600, 300)["pi"]] == [50]
+
+
+def test_choix_de_la_periode(client):
+    add_measurement("pi", "-2 days", 77.7)
+    client.post("/api/measurements", json=VALID, headers=auth())
+    assert "77.7" not in client.get("/").text
+    week = client.get("/?period=7d").text
+    assert "77.7" in week and '"?period=7d" aria-current' in week
+    assert client.get("/?period=1y").status_code == 422
+
+
+def test_nom_de_machine_echappe(client):
+    client.post("/api/measurements", json={**VALID, "host": '"><script>alert(1)</script>'}, headers=auth())
+    assert "<script>alert" not in client.get("/").text
