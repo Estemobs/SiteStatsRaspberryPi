@@ -6,7 +6,7 @@
 
 **Tableau de bord temps réel pour surveiller un Raspberry Pi** — température, CPU, RAM et latence réseau, servis via une petite API FastAPI et stockés en SQLite.
 
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/framework-FastAPI-009688)
 ![SQLite](https://img.shields.io/badge/database-SQLite-003B57)
 ![License](https://img.shields.io/badge/config-.env-lightgrey)

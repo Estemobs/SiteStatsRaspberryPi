@@ -1,7 +1,6 @@
 import hmac
 import os
 from contextlib import asynccontextmanager
-from typing import Optional
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -50,10 +49,10 @@ def index(request: Request):
 
 class Measurement(BaseModel):
     """Une mesure ; None = capteur indisponible sur la machine émettrice."""
-    temperature: Optional[float] = Field(..., ge=-50, le=150)
-    cpu_usage: Optional[float] = Field(..., ge=0, le=100)
-    ram_usage: Optional[float] = Field(..., ge=0, le=100)
-    ping_time: Optional[float] = Field(..., ge=0)
+    temperature: float | None = Field(..., ge=-50, le=150)
+    cpu_usage: float | None = Field(..., ge=0, le=100)
+    ram_usage: float | None = Field(..., ge=0, le=100)
+    ping_time: float | None = Field(..., ge=0)
 
 
 @app.post("/api/measurements")
