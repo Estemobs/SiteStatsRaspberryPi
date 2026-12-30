@@ -9,44 +9,43 @@
     <nav>
         <ul>
         <img class="logo_raspberry" src="img/logo_raspberry.png">
+            {% for machine in machines %}
             <li>
-                <a href="#temp">Température</a>
+                <a href="#machine-{{ loop.index }}">{{ machine.name }}</a>
             </li>
-            <li>
-                <a href="#proc">Processeur</a>
-            </li>
-            <li>
-                <a href="#ram">Ram</a>
-            </li>
-            <li>
-                <a href="#wifi">Wi-Fi</a>
-            </li>
+            {% endfor %}
         </ul>
         <div class="green"></div>
     </nav>
-    <div class="title">
-        <p>Informations sur le Raspberry Pi :</p>
-        <a class="subtitle">(Voir plus d'informations)</a>
+    {% for machine in machines %}
+    <div class="title" id="machine-{{ loop.index }}">
+        <p>{{ machine.name }}</p>
+        <p class="measured-at{% if machine.stale %} stale{% endif %}">Dernière mesure : {{ machine.measured_at }}{% if machine.stale %} (ancienne, la collecte est peut-être arrêtée){% endif %}</p>
     </div>
     <div class="grid">
         <div class="allbox">
-            <div class="box" id="temp">
+            <div class="box">
                 <img class="logo" src="img/temp.png">
-                <h1> {{temp}} &deg;</h1>
+                <h1> {{ machine.temp }} &deg;</h1>
             </div>
-            <div class="box" id="proc">
+            <div class="box">
                 <img class="logo" src="img/proc.png">
-                <h1> {{proc}} %</h1>
+                <h1> {{ machine.proc }} %</h1>
             </div>
-            <div class="box" id="ram">
+            <div class="box">
                 <img class="logo" src="img/ram.png">
-                <h1> {{ram}} %</h1>
+                <h1> {{ machine.ram }} %</h1>
             </div>
-            <div class="box" id="wifi">
+            <div class="box">
                 <img class="logo" src="img/wifi.png">
-                <h1> {{wifi}} ms</h1>
+                <h1> {{ machine.wifi }} ms</h1>
             </div>
         </div>
     </div>
+    {% else %}
+    <div class="title">
+        <p>Aucune mesure reçue pour l'instant</p>
+    </div>
+    {% endfor %}
 </body>
 </html>

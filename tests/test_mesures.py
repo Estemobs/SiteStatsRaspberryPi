@@ -46,6 +46,6 @@ def test_ping_en_echec_renvoie_none(monkeypatch):
 
 
 def test_format_report_gere_les_valeurs_absentes():
-    report = mesures.format_report({"temperature": None, "cpu_usage": 12.5, "ram_usage": 40.0, "ping_time": None})
+    report = mesures.format_report({"host": "pi", "temperature": None, "cpu_usage": 12.5, "ram_usage": 40.0, "ping_time": None})
     assert "Température: indisponible" in report
     assert "CPU: 12.5%" in report
