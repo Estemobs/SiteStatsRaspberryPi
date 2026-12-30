@@ -2,50 +2,47 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Raspberry</title>
-  <link rel="stylesheet" href="assets/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SiteStats</title>
+  <link rel="icon" href="img/logo_raspberry.png">
+  <link rel="stylesheet" href="assets/dashboard.css">
+  <script src="assets/dashboard.js" defer></script>
 </head>
 <body>
-    <nav>
-        <ul>
-        <img class="logo_raspberry" src="img/logo_raspberry.png">
-            {% for machine in machines %}
-            <li>
-                <a href="#machine-{{ loop.index }}">{{ machine.name }}</a>
-            </li>
-            {% endfor %}
-        </ul>
-        <div class="green"></div>
+  <header class="topbar">
+    <img src="img/logo_raspberry.png" alt="" width="22" height="27">
+    <h1>SiteStats</h1>
+    <p id="refresh" role="status"></p>
+    <nav class="ranges" aria-label="Période affichée">
+      {% for key, range in ranges.items() %}
+      <a href="?period={{ key }}"{% if key == period %} aria-current="true"{% endif %}>{{ range[0] }}</a>
+      {% endfor %}
     </nav>
+  </header>
+  <main id="machines" data-start="{{ start }}" data-end="{{ end }}">
     {% for machine in machines %}
-    <div class="title" id="machine-{{ loop.index }}">
-        <p>{{ machine.name }}</p>
-        <p class="measured-at{% if machine.stale %} stale{% endif %}">Dernière mesure : {{ machine.measured_at }}{% if machine.stale %} (ancienne, la collecte est peut-être arrêtée){% endif %}</p>
-    </div>
-    <div class="grid">
-        <div class="allbox">
-            <div class="box">
-                <img class="logo" src="img/temp.png">
-                <h1> {{ machine.temp }} &deg;</h1>
-            </div>
-            <div class="box">
-                <img class="logo" src="img/proc.png">
-                <h1> {{ machine.proc }} %</h1>
-            </div>
-            <div class="box">
-                <img class="logo" src="img/ram.png">
-                <h1> {{ machine.ram }} %</h1>
-            </div>
-            <div class="box">
-                <img class="logo" src="img/wifi.png">
-                <h1> {{ machine.wifi }} ms</h1>
-            </div>
-        </div>
-    </div>
+    <section class="machine" data-name="{{ machine.name }}" data-history="{{ machine.history | tojson | forceescape }}">
+      <header>
+        <h2>{{ machine.name }}</h2>
+        <p class="measured-at{% if machine.stale %} stale{% endif %}">{% if machine.stale %}<span aria-hidden="true">⚠</span> {% endif %}Dernière mesure : <time datetime="{{ machine.measured_at.isoformat() }}">{{ machine.measured_at.strftime("%d/%m/%Y à %H:%M") }}</time>{% if machine.stale %} (ancienne, la collecte est peut-être arrêtée){% endif %}</p>
+      </header>
+      <div class="panels">
+        {% for panel in machine.panels %}
+        <article class="panel" data-metric="{{ panel.key }}" data-unit="{{ panel.unit }}">
+          <h3>{{ panel.title }}</h3>
+          <p class="value">{{ panel.value }} <span>{{ panel.unit }}</span></p>
+          <div class="chart"></div>
+        </article>
+        {% endfor %}
+      </div>
+      <details>
+        <summary>Voir les valeurs</summary>
+        <div class="table"></div>
+      </details>
+    </section>
     {% else %}
-    <div class="title">
-        <p>Aucune mesure reçue pour l'instant</p>
-    </div>
+    <p class="empty">Aucune mesure reçue pour l'instant</p>
     {% endfor %}
+  </main>
 </body>
 </html>

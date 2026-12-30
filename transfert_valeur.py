@@ -2,6 +2,7 @@ import hmac
 import os
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -29,10 +30,26 @@ app.mount("/img", StaticFiles(directory=os.path.join(BASE_DIR, "img")), name="im
 app.mount("/vues", StaticFiles(directory=os.path.join(BASE_DIR, "vues")), name="vues")
 
 
+# Périodes proposées : libellé, durée et tranche de moyenne en secondes (environ 300 points par courbe)
+RANGES = {
+    "24h": ("24 h", 24 * 3600, 5 * 60),
+    "7d": ("7 jours", 7 * 24 * 3600, 30 * 60),
+    "30d": ("30 jours", 30 * 24 * 3600, 2 * 3600),
+}
+
+# Titre et unité de chaque graphique
+PANELS = {
+    "temperature": ("Température", "°C"),
+    "cpu_usage": ("Processeur", "%"),
+    "ram_usage": ("Mémoire", "%"),
+    "ping_time": ("Latence", "ms"),
+}
+
+
 def _fmt(value):
     """Valeur affichable : arrondie, ou « — » si absente / non numérique (anciennes lignes)."""
     try:
-        return f"{float(value):.1f}"
+        return f"{float(value):.1f}".replace(".", ",")
     except (TypeError, ValueError):
         return "—"
 
@@ -43,21 +60,27 @@ def _measured_at(row):
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request):
+def index(request: Request, period: Literal["24h", "7d", "30d"] = "24h"):
     now = datetime.now(UTC)
+    _, seconds, bucket = RANGES[period]
+    history = db.get_history(seconds, bucket)
     machines = [
         {
             "name": row["host"] or "Machine inconnue",
-            "temp": _fmt(row["temperature"]),
-            "proc": _fmt(row["cpu_usage"]),
-            "ram": _fmt(row["ram_usage"]),
-            "wifi": _fmt(row["ping_time"]),
-            "measured_at": _measured_at(row).astimezone().strftime("%d/%m/%Y à %H:%M"),
+            "panels": [
+                {"key": key, "title": title, "unit": unit, "value": _fmt(row[key])}
+                for key, (title, unit) in PANELS.items()
+            ],
+            "measured_at": _measured_at(row).astimezone(),
             "stale": now - _measured_at(row) > timedelta(minutes=settings.stale_minutes),
+            "history": history.get(row["host"], []),
         }
         for row in db.get_latest()
     ]
-    return templates.TemplateResponse(request, "adminPI.html", {"machines": machines})
+    end = int(now.timestamp())
+    return templates.TemplateResponse(request, "adminPI.html", {
+        "machines": machines, "ranges": RANGES, "period": period, "start": end - seconds, "end": end,
+    })
 
 
 class Measurement(BaseModel):

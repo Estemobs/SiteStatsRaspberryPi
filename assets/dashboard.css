@@ -1,0 +1,278 @@
+:root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-soft: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --warning: #fbb315;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+body {
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.4 system-ui, sans-serif;
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--grid);
+}
+
+.topbar h1 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#refresh {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.ranges {
+    display: flex;
+    flex-shrink: 0;
+    border: 1px solid var(--axis);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.ranges a {
+    padding: 5px 12px;
+    color: var(--ink-soft);
+    text-decoration: none;
+}
+
+.ranges a + a {
+    border-left: 1px solid var(--axis);
+}
+
+.ranges a:hover {
+    color: var(--ink);
+}
+
+.ranges a[aria-current] {
+    background: var(--grid);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+:focus-visible {
+    outline: 2px solid #338ced;
+    outline-offset: -2px;
+}
+
+main {
+    padding: 0 16px 32px;
+}
+
+.machine > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 18px 0 8px;
+}
+
+.machine h2 {
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.measured-at {
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.measured-at.stale {
+    color: var(--warning);
+}
+
+.panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 10px 12px 6px;
+    background: var(--surface);
+    border: 1px solid var(--grid);
+    border-radius: 4px;
+}
+
+.panel[data-metric="temperature"] { --series: #e76624; }
+.panel[data-metric="cpu_usage"] { --series: #338ced; }
+.panel[data-metric="ram_usage"] { --series: #00a888; }
+.panel[data-metric="ping_time"] { --series: #d28e05; }
+
+.panel h3 {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.panel h3::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 3px;
+    margin-right: 8px;
+    border-radius: 2px;
+    background: var(--series);
+    vertical-align: middle;
+}
+
+.value {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.value span {
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.chart {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 200px;
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.chart text {
+    fill: var(--ink-soft);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart .grid { stroke: var(--grid); }
+.chart .axis { stroke: var(--axis); }
+.chart .cursor { stroke: var(--ink-soft); }
+
+.chart .line {
+    fill: none;
+    stroke: var(--series);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.chart .dot {
+    fill: var(--series);
+    stroke: var(--surface);
+    stroke-width: 2;
+}
+
+.tooltip {
+    position: absolute;
+    top: 4px;
+    padding: 4px 8px;
+    background: var(--page);
+    border: 1px solid var(--axis);
+    border-radius: 4px;
+    font-size: 12px;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.tooltip strong {
+    display: block;
+    font-size: 13px;
+}
+
+.no-data,
+.empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--ink-soft);
+}
+
+.empty {
+    padding: 80px 0;
+    font-size: 16px;
+}
+
+details {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+summary {
+    width: max-content;
+    cursor: pointer;
+}
+
+.table {
+    max-height: 320px;
+    margin-top: 6px;
+    overflow: auto;
+}
+
+table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+    padding: 3px 16px 3px 0;
+    border-bottom: 1px solid var(--grid);
+    text-align: right;
+}
+
+th:first-child,
+td:first-child {
+    text-align: left;
+}
+
+thead th {
+    position: sticky;
+    top: 0;
+    background: var(--page);
+}
+
+@media (max-width: 800px) {
+    main {
+        padding: 0 8px 24px;
+    }
+
+    .topbar {
+        flex-wrap: wrap;
+        padding: 8px;
+    }
+
+    .panels {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chart {
+        height: 170px;
+    }
+}

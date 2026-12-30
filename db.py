@@ -17,6 +17,10 @@ CREATE INDEX IF NOT EXISTS idx_data_timestamp ON data(timestamp);
 """
 
 
+# Colonnes de mesure, dans l'ordre d'affichage
+METRICS = ("temperature", "cpu_usage", "ram_usage", "ping_time")
+
+
 @contextmanager
 def get_connection():
     conn = sqlite3.connect(settings.db_path)
@@ -65,3 +69,23 @@ def get_latest():
             " WHERE id IN (SELECT MAX(id) FROM data GROUP BY host) ORDER BY host"
         ).fetchall()
     return [row for row in rows if row["host"] is not None] or rows
+
+
+def get_history(seconds, bucket):
+    """Moyennes des ``seconds`` dernières secondes, par machine et par tranche de ``bucket`` secondes.
+
+    Renvoie ``{host: [(début de tranche en secondes Unix, température, cpu, ram, ping), ...]}``.
+    """
+    # Les anciennes versions ont pu écrire un message d'erreur dans une colonne : AVG le compterait comme 0
+    averages = ", ".join(
+        f"AVG(CASE WHEN typeof({column}) IN ('integer', 'real') THEN {column} END)" for column in METRICS
+    )
+    query = (
+        f"SELECT host, CAST(strftime('%s', timestamp) AS INTEGER) / :bucket * :bucket AS start, {averages}"  # nosec B608
+        " FROM data WHERE timestamp >= datetime('now', :since) GROUP BY host, start ORDER BY host, start"
+    )
+    history = {}
+    with get_connection() as conn:
+        for host, *point in conn.execute(query, {"bucket": bucket, "since": f"-{seconds} seconds"}):
+            history.setdefault(host, []).append(point)
+    return history
