@@ -1,6 +1,7 @@
 import hmac
 import os
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -36,8 +37,14 @@ def _fmt(value):
         return "—"
 
 
+def _measured_at(row):
+    """SQLite enregistre l'heure en UTC, sans le préciser."""
+    return datetime.fromisoformat(row["timestamp"]).replace(tzinfo=UTC)
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
+    now = datetime.now(UTC)
     machines = [
         {
             "name": row["host"] or "Machine inconnue",
@@ -45,6 +52,8 @@ def index(request: Request):
             "proc": _fmt(row["cpu_usage"]),
             "ram": _fmt(row["ram_usage"]),
             "wifi": _fmt(row["ping_time"]),
+            "measured_at": _measured_at(row).astimezone().strftime("%d/%m/%Y à %H:%M"),
+            "stale": now - _measured_at(row) > timedelta(minutes=settings.stale_minutes),
         }
         for row in db.get_latest()
     ]

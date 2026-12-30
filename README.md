@@ -63,6 +63,7 @@ API_TOKEN=            # générez-en un: python -c "import secrets; print(secret
 API_URL=http://localhost:2006/api/measurements
 MACHINE_NAME=         # nom affiché pour cette machine (vide = nom d'hôte)
 PING_TARGET=google.com
+STALE_MINUTES=60      # au-delà, la mesure est signalée comme ancienne
 RETENTION_DAYS=30     # conservation des mesures (0 = illimitée)
 ```
 
@@ -75,7 +76,7 @@ affichée comme « — ».
 - Sur la machine qui héberge le serveur **et** `mesure_valeur.py` : renseignez `DB_PATH` et `API_TOKEN`.
 - Sur une machine distante qui exécute `mesure_valeur_vps.py` : renseignez `API_URL` (adresse publique du serveur) et le même `API_TOKEN` que le serveur.
 
-Le tableau de bord affiche un bloc par machine. Si deux machines portent le même nom d'hôte, donnez-leur des `MACHINE_NAME` différents.
+Le tableau de bord affiche un bloc par machine, avec l'heure de sa dernière mesure. Si deux machines portent le même nom d'hôte, donnez-leur des `MACHINE_NAME` différents.
 
 **Mise à jour depuis la version 1.0** : la colonne `host` est ajoutée à la base au premier démarrage. Les anciennes mesures ne disent pas de quelle machine elles viennent : elles restent en base, mais ne s'affichent plus dès qu'une machine nommée envoie une mesure. Mettez aussi à jour les machines distantes ; sinon elles apparaissent sous le nom « Machine distante ».
 

@@ -20,6 +20,7 @@
     {% for machine in machines %}
     <div class="title" id="machine-{{ loop.index }}">
         <p>{{ machine.name }}</p>
+        <p class="measured-at{% if machine.stale %} stale{% endif %}">Dernière mesure : {{ machine.measured_at }}{% if machine.stale %} (ancienne, la collecte est peut-être arrêtée){% endif %}</p>
     </div>
     <div class="grid">
         <div class="allbox">

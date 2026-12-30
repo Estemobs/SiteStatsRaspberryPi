@@ -17,6 +17,15 @@
     margin-top: 4%;
 }
 
+.measured-at {
+    font-size: 18px;
+    margin-top: 0.5%;
+}
+
+.measured-at.stale {
+    color: rgb(178, 20, 20);
+}
+
 .subtitle {
     color: rgb(218, 26, 26);
     text-align: center;

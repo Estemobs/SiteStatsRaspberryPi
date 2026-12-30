@@ -61,7 +61,7 @@ def get_latest():
     with get_connection() as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
-            "SELECT host, temperature, cpu_usage, ram_usage, ping_time FROM data"
+            "SELECT host, temperature, cpu_usage, ram_usage, ping_time, timestamp FROM data"
             " WHERE id IN (SELECT MAX(id) FROM data GROUP BY host) ORDER BY host"
         ).fetchall()
     return [row for row in rows if row["host"] is not None] or rows

@@ -97,3 +97,13 @@ def test_migration_d_une_base_1_0(tmp_path, monkeypatch):
     assert [row["host"] for row in db.get_latest()] == ["pi"]
     with db.get_connection() as conn:
         assert conn.execute("SELECT COUNT(*) FROM data").fetchone() == (2,)
+
+
+def test_mesure_ancienne_signalee(client):
+    client.post("/api/measurements", json=VALID, headers=auth())
+    page = client.get("/").text
+    assert "Dernière mesure" in page and "ancienne" not in page
+    with db.get_connection() as conn:
+        conn.execute("UPDATE data SET timestamp = datetime('now', '-61 minutes')")
+        conn.commit()
+    assert "ancienne" in client.get("/").text
