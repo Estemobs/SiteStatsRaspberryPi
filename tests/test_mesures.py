@@ -22,8 +22,8 @@ def test_parse_ping():
     assert mesures.parse_ping("ping: unknown host") is None
 
 
-def test_temperature_sans_vcgencmd_ni_capteur(monkeypatch):
-    # Cas du VPS : l'ancien script plantait (IndexError) ici.
+def test_temperature_without_vcgencmd_or_sensor(monkeypatch):
+    # VPS case: the old script crashed here (IndexError).
     monkeypatch.setattr(mesures.shutil, "which", lambda name: None)
     monkeypatch.setattr(mesures.psutil, "sensors_temperatures", dict, raising=False)
     assert mesures.get_temperature() is None
@@ -37,7 +37,7 @@ def test_temperature_via_psutil(monkeypatch):
     assert mesures.get_temperature() == 55.0
 
 
-def test_ping_en_echec_renvoie_none(monkeypatch):
+def test_failed_ping_returns_none(monkeypatch):
     def boom(*a, **kw):
         raise subprocess.TimeoutExpired("ping", 20)
     monkeypatch.setattr(mesures.shutil, "which", lambda name: "/bin/ping")
@@ -45,7 +45,7 @@ def test_ping_en_echec_renvoie_none(monkeypatch):
     assert mesures.get_ping_latency("example.invalid") is None
 
 
-def test_format_report_gere_les_valeurs_absentes():
+def test_format_report_handles_missing_values():
     report = mesures.format_report({"host": "pi", "temperature": None, "cpu_usage": 12.5, "ram_usage": 40.0, "ping_time": None})
-    assert "Température: indisponible" in report
-    assert "CPU: 12.5%" in report
+    assert "Temperature: unavailable" in report
+    assert "CPU usage: 12.5%" in report

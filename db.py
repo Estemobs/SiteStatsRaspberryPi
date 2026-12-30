@@ -17,7 +17,7 @@ CREATE INDEX IF NOT EXISTS idx_data_timestamp ON data(timestamp);
 """
 
 
-# Colonnes de mesure, dans l'ordre d'affichage
+# Measurement columns, in display order
 METRICS = ("temperature", "cpu_usage", "ram_usage", "ping_time")
 
 
@@ -33,8 +33,8 @@ def get_connection():
 def init_db():
     with get_connection() as conn:
         conn.executescript(SCHEMA)
-        # Bases créées avant la version 1.1 : leurs lignes gardent host = NULL, car rien
-        # n'indique de quelle machine elles viennent.
+        # Databases created before version 1.1: their rows keep host = NULL, because nothing
+        # says which machine they come from.
         conn.execute("BEGIN IMMEDIATE")
         if "host" not in [column[1] for column in conn.execute("PRAGMA table_info(data)")]:
             conn.execute("ALTER TABLE data ADD COLUMN host TEXT")
@@ -43,7 +43,7 @@ def init_db():
 
 
 def insert_measurement(host, temperature, cpu_usage, ram_usage, ping_time):
-    """Insère une mesure et purge celles qui dépassent la durée de rétention."""
+    """Insert a measurement and purge those older than the retention period."""
     with get_connection() as conn:
         conn.execute(
             "INSERT INTO data (host, temperature, cpu_usage, ram_usage, ping_time) VALUES (?, ?, ?, ?, ?)",
@@ -58,9 +58,9 @@ def insert_measurement(host, temperature, cpu_usage, ram_usage, ping_time):
 
 
 def get_latest():
-    """Dernière mesure de chaque machine, par nom.
+    """Last measurement of each machine, by name.
 
-    Les anciennes lignes sans nom ne servent que tant qu'aucune machine nommée n'a envoyé de mesure.
+    Old rows without a name are only used until a named machine has sent a measurement.
     """
     with get_connection() as conn:
         conn.row_factory = sqlite3.Row
@@ -72,11 +72,11 @@ def get_latest():
 
 
 def get_history(seconds, bucket):
-    """Moyennes des ``seconds`` dernières secondes, par machine et par tranche de ``bucket`` secondes.
+    """Averages over the last ``seconds`` seconds, per machine and per slice of ``bucket`` seconds.
 
-    Renvoie ``{host: [(début de tranche en secondes Unix, température, cpu, ram, ping), ...]}``.
+    Returns ``{host: [(slice start in Unix seconds, temperature, cpu, ram, ping), ...]}``.
     """
-    # Les anciennes versions ont pu écrire un message d'erreur dans une colonne : AVG le compterait comme 0
+    # Old versions may have written an error message in a column: AVG would count it as 0
     averages = ", ".join(
         f"AVG(CASE WHEN typeof({column}) IN ('integer', 'real') THEN {column} END)" for column in METRICS
     )

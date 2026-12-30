@@ -4,53 +4,53 @@
 
 # SiteStatsRaspberryPi
 
-**Tableau de bord pour surveiller un Raspberry Pi et d'autres machines** — valeurs actuelles et historique de la température, du CPU, de la RAM et de la latence réseau, servis via une petite API FastAPI et stockés en SQLite.
+**Dashboard to monitor a Raspberry Pi and other machines**: current values and history of the temperature, CPU, RAM and network latency, served by a small FastAPI API and stored in SQLite.
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/framework-FastAPI-009688)
 ![SQLite](https://img.shields.io/badge/database-SQLite-003B57)
 ![License](https://img.shields.io/badge/config-.env-lightgrey)
 
-<img src="img/screenshot.png" width="700" alt="Aperçu du tableau de bord (données de démonstration)">
+<img src="img/dashboard.png" width="700" alt="Dashboard preview (demo data)">
 
 </div>
 
-## Sommaire
+## Contents
 
-- [Fonctionnement](#fonctionnement)
+- [How it works](#how-it-works)
 - [Configuration (.env)](#configuration-env)
 - [Installation](#installation)
-- [Lancer le projet](#lancer-le-projet)
-- [État du projet](#état-du-projet)
+- [Run the project](#run-the-project)
+- [Project status](#project-status)
 
-## Fonctionnement
+## How it works
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `transfert_valeur.py` | Serveur **FastAPI** : sert le tableau de bord (`GET /`) et reçoit les mesures (`POST /api/measurements`, protégé par jeton) |
-| `mesures.py` | Collecte commune (température, CPU, RAM, ping) — une mesure indisponible vaut `None` au lieu de faire planter le script |
-| `mesure_valeur.py` | À lancer **sur la même machine** que le serveur (le Pi lui-même) — écrit directement dans SQLite |
-| `mesure_valeur_vps.py` | À lancer **depuis une machine distante** — envoie ses mesures au serveur en HTTP, authentifié par jeton |
-| `db.py` | Accès à la base **SQLite** (table `data`, purge automatique au-delà de `RETENTION_DAYS`) |
-| `config.py` | Charge toute la configuration depuis `.env` — aucun identifiant en dur dans le code |
-| `adminPI.html` | Template Jinja2 du tableau de bord |
-| `assets/dashboard.js` | Courbes et actualisation automatique, sans bibliothèque externe |
+| `transfert_valeur.py` | **FastAPI** server: serves the dashboard (`GET /`) and receives the measurements (`POST /api/measurements`, protected by a token) |
+| `mesures.py` | Shared collection (temperature, CPU, RAM, ping); an unavailable measurement is `None` instead of crashing the script |
+| `mesure_valeur.py` | Run it **on the same machine** as the server (the Pi itself); writes directly to SQLite |
+| `mesure_valeur_vps.py` | Run it **on a remote machine**; sends its measurements to the server over HTTP, authenticated by a token |
+| `db.py` | Access to the **SQLite** database (table `data`, automatic purge after `RETENTION_DAYS`) |
+| `config.py` | Loads the whole configuration from `.env`; no credentials in the code |
+| `adminPI.html` | Jinja2 template of the dashboard |
+| `assets/dashboard.js` | Charts and automatic refresh, without any external library |
 
 ```
-┌────────────────────┐        direct (SQLite)        ┌──────────────────────┐
-│  mesure_valeur.py   │ ─────────────────────────────▶│                      │
-│  (sur le Pi)        │                                │  transfert_valeur.py │──▶ GET / (dashboard)
-└────────────────────┘                                │  (serveur FastAPI)   │
-                                                        │                      │
-┌────────────────────┐   HTTP POST + jeton Bearer      │                      │
-│ mesure_valeur_vps.py│ ─────────────────────────────▶│                      │
-│  (machine distante)  │                                └──────────────────────┘
-└────────────────────┘
+┌───────────────────────┐        direct (SQLite)         ┌────────────────────────┐
+│ mesure_valeur.py      │ ─────────────────────────────▶ │                        │
+│ (on the Pi)           │                                │ transfert_valeur.py    │──▶ GET / (dashboard)
+└───────────────────────┘                                │ (FastAPI server)       │
+                                                         │                        │
+┌───────────────────────┐    HTTP POST + Bearer token    │                        │
+│ mesure_valeur_vps.py  │ ─────────────────────────────▶ │                        │
+│ (remote machine)      │                                └────────────────────────┘
+└───────────────────────┘
 ```
 
 ## Configuration (.env)
 
-Aucun secret n'est stocké dans le code. Copiez `.env.example` en `.env` et renseignez vos valeurs :
+No secret is stored in the code. Copy `.env.example` to `.env` and fill in your values:
 
 ```bash
 cp .env.example .env
@@ -60,26 +60,26 @@ cp .env.example .env
 DB_PATH=data.db
 API_HOST=0.0.0.0
 API_PORT=2006
-API_TOKEN=            # générez-en un: python -c "import secrets; print(secrets.token_hex(32))"
+API_TOKEN=            # generate one: python -c "import secrets; print(secrets.token_hex(32))"
 API_URL=http://localhost:2006/api/measurements
-MACHINE_NAME=         # nom affiché pour cette machine (vide = nom d'hôte)
+MACHINE_NAME=         # name shown for this machine (empty = host name)
 PING_TARGET=google.com
-STALE_MINUTES=60      # au-delà, la mesure est signalée comme ancienne
-RETENTION_DAYS=30     # conservation des mesures (0 = illimitée)
+STALE_MINUTES=60      # beyond this, the measurement is marked as old
+RETENTION_DAYS=30     # how long measurements are kept (0 = forever)
 ```
 
-La température est lue via `vcgencmd` sur un Raspberry Pi, et via les capteurs du
-noyau (`psutil`) ailleurs ; sur une machine sans capteur (VPS), elle est simplement
-affichée comme « — ».
+The temperature is read with `vcgencmd` on a Raspberry Pi, and from the kernel's
+sensors (`psutil`) elsewhere; on a machine without a sensor (VPS), it is simply
+shown as "—".
 
-`.env` est ignoré par git (voir `.gitignore`) et ne doit jamais être commité.
+`.env` is ignored by Git (see `.gitignore`) and must never be committed.
 
-- Sur la machine qui héberge le serveur **et** `mesure_valeur.py` : renseignez `DB_PATH` et `API_TOKEN`.
-- Sur une machine distante qui exécute `mesure_valeur_vps.py` : renseignez `API_URL` (adresse publique du serveur) et le même `API_TOKEN` que le serveur.
+- On the machine that hosts the server **and** `mesure_valeur.py`: set `DB_PATH` and `API_TOKEN`.
+- On a remote machine that runs `mesure_valeur_vps.py`: set `API_URL` (public address of the server) and the same `API_TOKEN` as the server.
 
-Le tableau de bord affiche un bloc par machine, avec l'heure de sa dernière mesure et une courbe par valeur sur 24 h, 7 jours ou 30 jours. Les points sont des moyennes (5 min, 30 min ou 2 h selon la période) ; une courbe s'interrompt quand la collecte s'est arrêtée. La page s'actualise seule toutes les minutes ; la précision dépend de la fréquence de votre tâche cron. Si deux machines portent le même nom d'hôte, donnez-leur des `MACHINE_NAME` différents.
+The dashboard shows one block per machine, with the time of its last measurement and one chart per value over 24 hours, 7 days or 30 days. The points are averages (5 min, 30 min or 2 h depending on the period); a line breaks where the collection stopped. The page refreshes itself every minute; the precision depends on how often your cron job runs. If two machines have the same host name, give them different `MACHINE_NAME` values.
 
-**Mise à jour depuis la version 1.0** : la colonne `host` est ajoutée à la base au premier démarrage. Les anciennes mesures ne disent pas de quelle machine elles viennent : elles restent en base, mais ne s'affichent plus dès qu'une machine nommée envoie une mesure. Mettez aussi à jour les machines distantes ; sinon elles apparaissent sous le nom « Machine distante ».
+**Updating from version 1.0**: the `host` column is added to the database on first start. The old measurements do not say which machine they come from: they stay in the database, but are no longer shown once a named machine sends a measurement. Update the remote machines too; otherwise they appear as "Remote machine".
 
 ## Installation
 
@@ -89,29 +89,29 @@ cd SiteStatsRaspberryPi
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # puis éditez .env
+cp .env.example .env   # then edit .env
 ```
 
-## Lancer le projet
+## Run the project
 
-1. **Démarrez le serveur** (crée aussi la base SQLite si besoin) :
+1. **Start the server** (also creates the SQLite database if needed):
    ```bash
    python transfert_valeur.py
    ```
 
-2. **Collectez des données** :
-   - Depuis le Raspberry Pi / la machine du serveur :
+2. **Collect data**:
+   - On the Raspberry Pi / the server's machine:
      ```bash
      python mesure_valeur.py
      ```
-   - Depuis un serveur distant :
+   - On a remote server:
      ```bash
      python mesure_valeur_vps.py
      ```
 
-3. **Ouvrez le tableau de bord** : [http://localhost:2006](http://localhost:2006)
+3. **Open the dashboard**: [http://localhost:2006](http://localhost:2006)
 
-> Astuce : planifiez `mesure_valeur.py` (ou `mesure_valeur_vps.py`) via une tâche cron pour une mise à jour périodique des mesures.
+> Tip: schedule `mesure_valeur.py` (or `mesure_valeur_vps.py`) with cron to update the measurements regularly.
 
 ## Tests
 
@@ -120,7 +120,7 @@ pip install -r requirements-dev.txt
 ruff check . && pytest -q
 ```
 
-## État du projet
+## Project status
 
-Les fonctionnalités décrites ci-dessus sont livrées.
-Aucun ticket fonctionnel ouvert ; les mises à jour de dépendances sont automatisées par Renovate.
+The features described above are available.
+Renovate automates the dependency updates.

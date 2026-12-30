@@ -1,24 +1,24 @@
-# Contribution
+# Contributing
 
-Merci de vouloir contribuer à SiteStatsRaspberryPi !
+Thank you for helping with SiteStatsRaspberryPi!
 
-## Développement
+## Development
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # puis éditez .env
+cp .env.example .env   # then edit .env
 ```
 
-## Lancement
+## Start
 
 ```bash
-python transfert_valeur.py        # serveur FastAPI (dashboard)
-python mesure_valeur.py           # collecte locale
-python mesure_valeur_vps.py       # collecte distante
+python transfert_valeur.py        # FastAPI server (dashboard)
+python mesure_valeur.py           # local collection
+python mesure_valeur_vps.py       # remote collection
 ```
 
-## Vérifications avant PR
+## Checks before a PR
 
 ```bash
 python -m compileall -q .
@@ -26,10 +26,10 @@ python -m compileall -q .
 
 ## Pull requests
 
-1. Décrivez le problème résolu et testez en local.
-2. Gardez la PR petite et ciblée.
-3. Référencez l'issue concernée dans la description.
+1. Describe the problem you solved and test locally.
+2. Keep the PR small and focused.
+3. Reference the related issue in the description.
 
-## Licence
+## License
 
-Ce projet est sous licence MIT.
+This project is under the MIT license.

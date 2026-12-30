@@ -1,4 +1,4 @@
-"""Collecte locale : à lancer sur la machine qui héberge le serveur (écrit dans SQLite)."""
+"""Local collection: run it on the machine that hosts the server (writes to SQLite)."""
 import db
 from mesures import collect, format_report
 

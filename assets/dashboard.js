@@ -6,10 +6,10 @@ const DAY = 86_400;
 // Column of each metric in a history point; column 0 is the time
 const COLUMNS = { temperature: 1, cpu_usage: 2, ram_usage: 3, ping_time: 4 };
 
-const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const fullDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
-const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" });
+const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+const fullDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeStyle: "short" });
+const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit" });
 
 function svg(name, attributes = {}, text) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -79,7 +79,7 @@ function drawChart(panel, history, start, end) {
     .map((row) => ({ time: row[0], value: row[COLUMNS[metric]] }))
     .filter((point) => point.value !== null);
   if (!points.length) {
-    chart.replaceChildren(html("p", "no-data", "Aucune mesure sur cette période"));
+    chart.replaceChildren(html("p", "no-data", "No measurements in this period"));
     return;
   }
 
@@ -92,7 +92,7 @@ function drawChart(panel, history, start, end) {
   const y = (value) => bottom - (value - scale.min) / (scale.max - scale.min) * (bottom - MARGIN.top);
 
   const title = panel.querySelector("h3").textContent;
-  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `Historique : ${title}` });
+  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `History: ${title}` });
   for (let i = 0; scale.min + i * scale.step <= scale.max + scale.step / 2; i++) {
     const value = scale.min + i * scale.step;
     root.append(
@@ -150,7 +150,7 @@ function drawChart(panel, history, start, end) {
 function fillTable(machine, history) {
   const table = html("table");
   const head = table.createTHead().insertRow();
-  head.append(html("th", "", "Heure"));
+  head.append(html("th", "", "Time"));
   for (const panel of machine.querySelectorAll(".panel")) {
     head.append(html("th", "", `${panel.querySelector("h3").textContent} (${panel.dataset.unit})`));
   }
@@ -193,9 +193,9 @@ async function refresh() {
     }
     document.getElementById("machines").replaceWith(document.adoptNode(next));
     draw();
-    status.textContent = `Actualisé à ${hour.format(new Date())}`;
+    status.textContent = `Updated at ${hour.format(new Date())}`;
   } catch {
-    status.textContent = "⚠ Serveur injoignable, nouvel essai dans une minute";
+    status.textContent = "⚠ Server unreachable, trying again in a minute";
   }
 }
 

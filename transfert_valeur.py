@@ -30,32 +30,32 @@ app.mount("/img", StaticFiles(directory=os.path.join(BASE_DIR, "img")), name="im
 app.mount("/vues", StaticFiles(directory=os.path.join(BASE_DIR, "vues")), name="vues")
 
 
-# Périodes proposées : libellé, durée et tranche de moyenne en secondes (environ 300 points par courbe)
+# Available periods: label, duration and averaging slice in seconds (about 300 points per chart)
 RANGES = {
     "24h": ("24 h", 24 * 3600, 5 * 60),
-    "7d": ("7 jours", 7 * 24 * 3600, 30 * 60),
-    "30d": ("30 jours", 30 * 24 * 3600, 2 * 3600),
+    "7d": ("7 days", 7 * 24 * 3600, 30 * 60),
+    "30d": ("30 days", 30 * 24 * 3600, 2 * 3600),
 }
 
-# Titre et unité de chaque graphique
+# Title and unit of each chart
 PANELS = {
-    "temperature": ("Température", "°C"),
-    "cpu_usage": ("Processeur", "%"),
-    "ram_usage": ("Mémoire", "%"),
-    "ping_time": ("Latence", "ms"),
+    "temperature": ("Temperature", "°C"),
+    "cpu_usage": ("CPU", "%"),
+    "ram_usage": ("Memory", "%"),
+    "ping_time": ("Latency", "ms"),
 }
 
 
 def _fmt(value):
-    """Valeur affichable : arrondie, ou « — » si absente / non numérique (anciennes lignes)."""
+    """Displayable value: rounded, or "—" when missing or not numeric (old rows)."""
     try:
-        return f"{float(value):.1f}".replace(".", ",")
+        return f"{float(value):.1f}"
     except (TypeError, ValueError):
         return "—"
 
 
 def _measured_at(row):
-    """SQLite enregistre l'heure en UTC, sans le préciser."""
+    """SQLite stores the time in UTC, without saying so."""
     return datetime.fromisoformat(row["timestamp"]).replace(tzinfo=UTC)
 
 
@@ -66,7 +66,7 @@ def index(request: Request, period: Literal["24h", "7d", "30d"] = "24h"):
     history = db.get_history(seconds, bucket)
     machines = [
         {
-            "name": row["host"] or "Machine inconnue",
+            "name": row["host"] or "Unknown machine",
             "panels": [
                 {"key": key, "title": title, "unit": unit, "value": _fmt(row[key])}
                 for key, (title, unit) in PANELS.items()
@@ -84,11 +84,11 @@ def index(request: Request, period: Literal["24h", "7d", "30d"] = "24h"):
 
 
 class Measurement(BaseModel):
-    """Une mesure ; None = capteur indisponible sur la machine émettrice."""
+    """One measurement; None = sensor unavailable on the sending machine."""
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    # Les collecteurs d'avant la version 1.1 n'envoient pas de nom
-    host: str = Field("Machine distante", min_length=1, max_length=64)
+    # Collectors older than version 1.1 do not send a name
+    host: str = Field("Remote machine", min_length=1, max_length=64)
     temperature: float | None = Field(..., ge=-50, le=150)
     cpu_usage: float | None = Field(..., ge=0, le=100)
     ram_usage: float | None = Field(..., ge=0, le=100)
@@ -98,10 +98,10 @@ class Measurement(BaseModel):
 @app.post("/api/measurements")
 def create_measurement(payload: Measurement, authorization: str = Header(default="")):
     if not settings.api_token:
-        raise HTTPException(status_code=503, detail="API_TOKEN n'est pas configuré côté serveur")
+        raise HTTPException(status_code=503, detail="API_TOKEN is not set on the server")
     expected = f"Bearer {settings.api_token}"
     if not hmac.compare_digest(authorization.encode(), expected.encode()):
-        raise HTTPException(status_code=401, detail="Jeton invalide")
+        raise HTTPException(status_code=401, detail="Invalid token")
 
     db.insert_measurement(**payload.model_dump())
     return {"status": "ok"}

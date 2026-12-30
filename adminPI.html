@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
     <img src="img/logo_raspberry.png" alt="" width="22" height="27">
     <h1>SiteStats</h1>
     <p id="refresh" role="status"></p>
-    <nav class="ranges" aria-label="Période affichée">
+    <nav class="ranges" aria-label="Displayed period">
       {% for key, range in ranges.items() %}
       <a href="?period={{ key }}"{% if key == period %} aria-current="true"{% endif %}>{{ range[0] }}</a>
       {% endfor %}
@@ -24,7 +24,7 @@
     <section class="machine" data-name="{{ machine.name }}" data-history="{{ machine.history | tojson | forceescape }}">
       <header>
         <h2>{{ machine.name }}</h2>
-        <p class="measured-at{% if machine.stale %} stale{% endif %}">{% if machine.stale %}<span aria-hidden="true">⚠</span> {% endif %}Dernière mesure : <time datetime="{{ machine.measured_at.isoformat() }}">{{ machine.measured_at.strftime("%d/%m/%Y à %H:%M") }}</time>{% if machine.stale %} (ancienne, la collecte est peut-être arrêtée){% endif %}</p>
+        <p class="measured-at{% if machine.stale %} stale{% endif %}">{% if machine.stale %}<span aria-hidden="true">⚠</span> {% endif %}Last measurement: <time datetime="{{ machine.measured_at.isoformat() }}">{{ machine.measured_at.strftime("%d/%m/%Y at %H:%M") }}</time>{% if machine.stale %} (old, the collection may have stopped){% endif %}</p>
       </header>
       <div class="panels">
         {% for panel in machine.panels %}
@@ -36,12 +36,12 @@
         {% endfor %}
       </div>
       <details>
-        <summary>Voir les valeurs</summary>
+        <summary>Show the values</summary>
         <div class="table"></div>
       </details>
     </section>
     {% else %}
-    <p class="empty">Aucune mesure reçue pour l'instant</p>
+    <p class="empty">No measurements received yet</p>
     {% endfor %}
   </main>
 </body>

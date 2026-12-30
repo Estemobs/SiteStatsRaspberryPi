@@ -1,12 +1,12 @@
-"""Collecte des mesures système, commune à mesure_valeur.py et mesure_valeur_vps.py.
+"""System measurements, shared by mesure_valeur.py and mesure_valeur_vps.py.
 
-Chaque mesure renvoie un ``float`` ou ``None`` si elle est indisponible : un
-capteur absent (VPS sans ``vcgencmd``) ou un ping bloqué ne doit jamais faire
-planter la collecte ni écrire un message d'erreur dans une colonne numérique.
+Each measurement returns a ``float``, or ``None`` when it is unavailable: a
+missing sensor (VPS without ``vcgencmd``) or a blocked ping must never crash
+the collection or write an error message in a numeric column.
 """
 import re
 import shutil
-import subprocess  # nosec B404 - commandes fixes, sans shell
+import subprocess  # nosec B404 - fixed commands, no shell
 
 import psutil
 
@@ -23,13 +23,13 @@ def parse_vcgencmd(output: str):
 
 
 def parse_ping(output: str):
-    """Latence moyenne (ms) depuis la ligne ``rtt min/avg/max/mdev = a/b/c/d ms``."""
+    """Average latency (ms) from the line ``rtt min/avg/max/mdev = a/b/c/d ms``."""
     match = _PING_RE.search(output or "")
     return float(match.group(1)) if match else None
 
 
 def get_temperature():
-    """Température CPU en °C : vcgencmd (Raspberry Pi), sinon capteurs psutil."""
+    """CPU temperature in °C: vcgencmd (Raspberry Pi), otherwise the psutil sensors."""
     vcgencmd = shutil.which("vcgencmd")
     if vcgencmd:
         try:
@@ -88,11 +88,11 @@ def collect() -> dict:
 
 def format_report(m: dict) -> str:
     def fmt(value, unit):
-        return "indisponible" if value is None else f"{value:g}{unit}"
+        return "unavailable" if value is None else f"{value:g}{unit}"
     return "\n".join([
         f"Machine: {m['host']}",
-        f"Température: {fmt(m['temperature'], '°')}",
-        f"Utilisation de la RAM: {fmt(m['ram_usage'], '%')}",
-        f"Utilisation du CPU: {fmt(m['cpu_usage'], '%')}",
-        f"Latence (Ping): {fmt(m['ping_time'], ' ms')}",
+        f"Temperature: {fmt(m['temperature'], '°')}",
+        f"RAM usage: {fmt(m['ram_usage'], '%')}",
+        f"CPU usage: {fmt(m['cpu_usage'], '%')}",
+        f"Latency (ping): {fmt(m['ping_time'], ' ms')}",
     ])

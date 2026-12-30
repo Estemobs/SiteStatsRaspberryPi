@@ -1,4 +1,4 @@
-"""Collecte distante : envoie les mesures au serveur FastAPI (jeton Bearer)."""
+"""Remote collection: sends the measurements to the FastAPI server (Bearer token)."""
 import sys
 
 import requests
@@ -9,7 +9,7 @@ from mesures import collect, format_report
 
 def main():
     if not settings.api_token:
-        sys.exit("API_TOKEN n'est pas défini dans .env : impossible de s'authentifier auprès du serveur.")
+        sys.exit("API_TOKEN is not set in .env: cannot authenticate with the server.")
     mesures = collect()
     response = requests.post(
         settings.api_url,
