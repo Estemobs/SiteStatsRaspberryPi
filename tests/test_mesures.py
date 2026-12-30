@@ -2,7 +2,6 @@ import subprocess
 
 import mesures
 
-
 PING_OUTPUT = """PING google.com (142.250.1.1) 56(84) bytes of data.
 64 bytes from 142.250.1.1: icmp_seq=1 ttl=117 time=12.1 ms
 
@@ -26,7 +25,7 @@ def test_parse_ping():
 def test_temperature_sans_vcgencmd_ni_capteur(monkeypatch):
     # Cas du VPS : l'ancien script plantait (IndexError) ici.
     monkeypatch.setattr(mesures.shutil, "which", lambda name: None)
-    monkeypatch.setattr(mesures.psutil, "sensors_temperatures", lambda: {}, raising=False)
+    monkeypatch.setattr(mesures.psutil, "sensors_temperatures", dict, raising=False)
     assert mesures.get_temperature() is None
 
 

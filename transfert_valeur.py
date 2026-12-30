@@ -1,7 +1,6 @@
 import hmac
 import os
 from contextlib import asynccontextmanager
-from typing import Optional
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -58,10 +57,10 @@ class Measurement(BaseModel):
 
     # Les collecteurs d'avant la version 1.1 n'envoient pas de nom
     host: str = Field("Machine distante", min_length=1, max_length=64)
-    temperature: Optional[float] = Field(..., ge=-50, le=150)
-    cpu_usage: Optional[float] = Field(..., ge=0, le=100)
-    ram_usage: Optional[float] = Field(..., ge=0, le=100)
-    ping_time: Optional[float] = Field(..., ge=0)
+    temperature: float | None = Field(..., ge=-50, le=150)
+    cpu_usage: float | None = Field(..., ge=0, le=100)
+    ram_usage: float | None = Field(..., ge=0, le=100)
+    ping_time: float | None = Field(..., ge=0)
 
 
 @app.post("/api/measurements")

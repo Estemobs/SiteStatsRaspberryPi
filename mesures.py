@@ -64,7 +64,7 @@ def get_cpu_usage_percentage():
     return float(psutil.cpu_percent(interval=1))
 
 
-def get_ping_latency(target: str = None):
+def get_ping_latency(target: str | None = None):
     ping = shutil.which("ping")
     if not ping:
         return None
