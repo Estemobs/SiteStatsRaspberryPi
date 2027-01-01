@@ -3,28 +3,10 @@
   "extends": [
     "config:recommended"
   ],
-  "automerge": true,
-  "automergeStrategy": "squash",
-  "platformAutomerge": true,
   "labels": [
     "dependencies"
   ],
   "packageRules": [
-    {
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "pin",
-        "digest"
-      ],
-      "automerge": true
-    },
-    {
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "automerge": false
-    },
     {
       "description": "fastapi 0.165 is incompatible with opentelemetry-api 1.46 (get_logger signature)",
       "matchPackageNames": [
